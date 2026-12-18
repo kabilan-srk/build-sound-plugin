@@ -1,15 +1,14 @@
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core">
-  <!-- ${it.active} calls isActive() of BuildSoundDecorator; ${it.version} calls getVersion(), and so on. -->
+  <!-- ${it.active} calls isActive() of BuildSoundDecorator; ${it.userId} calls getUserId(). -->
   <j:if test="${it.active}">
     <!--
       An external file, not inline script, so it also works under a strict Content-Security-Policy.
+      ${resURL} changes on every Jenkins start, so the browser never keeps an old copy of the files.
       The values the script needs are passed as data- attributes; Jelly escapes them.
     -->
-    <script src="${rootURL}/plugin/build-sound/build-sound.js?v=${it.version}"
-            data-root-url="${rootURL}"
-            data-resource-url="${rootURL}/plugin/build-sound"
-            data-version="${it.version}"
+    <script src="${resURL}/plugin/build-sound/build-sound.js"
+            data-resource-url="${resURL}/plugin/build-sound"
             data-user-id="${it.userId}"
             defer="defer"></script>
   </j:if>

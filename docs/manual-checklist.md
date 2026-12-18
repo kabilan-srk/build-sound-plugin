@@ -32,18 +32,18 @@ computer volume.
 ## 1. Nothing happens before you opt in
 
 1. With clean site data, log in as `alice`, open the Network tab and reload any page.
-   Expected: the page loads `plugin/build-sound/build-sound.js?v=...` (status 200) and nothing else from the plugin:
+   Expected: the page loads `static/<hash>/plugin/build-sound/build-sound.js` (status 200, no `?v=`; the hash changes on every Jenkins restart) and nothing else from the plugin:
    no request to `build-sound/latest` or `build-sound/events`, no `build-sound-worker.js`, no `.wav` file. Wait a
    minute: still no plugin requests.
 2. Scroll to the bottom of the page and look at the footer row.
-   Expected: a small button `Build sound: off` with a dashed border and (on a secure page) a second button
+   Expected: a grey Jenkins button `Build sound: off` (the same style as "Add description") and (on a secure page) a second button
    `Desktop notifications: off`, next to "REST API" and the Jenkins version. They do not cover any Jenkins
    content; check a build page and a job's "Configure" page too. Make the window narrow until Jenkins hides its
-   footer: the buttons then form a row at the very end of the page. No permission prompt has appeared.
+   footer: the buttons are fixed to the bottom right corner and no scroll bar appears that was not there before. No permission prompt has appeared.
 3. Press Tab until `Build sound` has focus, then press Enter.
    Expected: the button can be reached with the keyboard, shows a focus outline, and switches to `Build sound: on`
-   with a solid green border. In the Network tab a request `build-sound/latest` appears (answered 200 with JSON such
-   as `{"instance":"...","user":"alice","latest":0}`), `build-sound-worker.js?v=...` loads (200), and the two
+   as a blue filled button. In the Network tab a request `build-sound/latest` appears (answered 200 with JSON such
+   as `{"instance":"...","user":"alice","latest":0}`), `build-sound-worker.js` loads (200), and the two
    `.wav` files load. Then a request `build-sound/events?after=0` follows every 5 seconds.
 4. Press Enter again.
    Expected: the button says `off` again and the requests stop completely (no more `events` calls).
@@ -147,7 +147,7 @@ Notifications > your browser, and Focus/Do Not Disturb off). Clear site data for
    appeared.
 2. Click `Desktop notifications: off` and choose **Allow** in the browser prompt.
    Expected: the prompt appears only now, after your click. The button becomes `Desktop notifications: on` with a
-   solid green border, and a `build-sound/latest` request appears. Reload: it still says `on`.
+   blue filled button, and a `build-sound/latest` request appears. Reload: it still says `on`.
 3. Notification with sound off and no click. Set `Build sound` to `off`, reload (so the page has had no click), start
    `quick-ok`.
    Expected: no sound, but a system notification titled `Build succeeded` with the text `quick-ok #<number>`. Start

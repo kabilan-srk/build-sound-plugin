@@ -1,9 +1,7 @@
 package io.jenkins.plugins.buildsound;
 
 import hudson.Extension;
-import hudson.PluginWrapper;
 import hudson.model.PageDecorator;
-import jenkins.model.Jenkins;
 import org.kohsuke.accmod.Restricted;
 import org.kohsuke.accmod.restrictions.NoExternalUse;
 
@@ -30,21 +28,5 @@ public class BuildSoundDecorator extends PageDecorator {
     @Restricted(NoExternalUse.class)
     public boolean isActive() {
         return getUserId() != null;
-    }
-
-    /**
-     * A short code for the plugin version. It is added to the script, worker and sound URLs so that after an
-     * upgrade the browser fetches the new files instead of using its cached copies. It is a hash and not the
-     * version itself, because a local snapshot version can contain the name of the user who built it.
-     */
-    @Restricted(NoExternalUse.class)
-    public String getVersion() {
-        PluginWrapper plugin = Jenkins.get().getPluginManager().getPlugin("build-sound");
-        return shortHash(plugin == null ? "dev" : plugin.getVersion());
-    }
-
-    /** Eight hex digits that depend only on the text, so the same version always gives the same code. */
-    static String shortHash(String text) {
-        return String.format("%08x", text.hashCode());
     }
 }

@@ -2,11 +2,8 @@ package io.jenkins.plugins.buildsound;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import hudson.PluginWrapper;
 import hudson.model.Item;
 import java.net.URL;
 import java.util.ArrayList;
@@ -73,34 +70,17 @@ class BuildSoundDecoratorTest {
         DomElement script = scripts.get(0);
         // Jenkins gives the root URL as the context path, for example "/jenkins" (empty if Jenkins is at the top).
         String root = j.getURL().getPath().replaceAll("/$", "");
-        assertTrue(script.getAttribute("src").startsWith(root + "/plugin/build-sound/build-sound.js?v="));
-        assertEquals(root, script.getAttribute("data-root-url"));
+        // The files are loaded through Jenkins's resource URL (root + "/static-<id>"), which changes on every Jenkins
+        // start. So the URL carries no plugin version and the browser never keeps an old copy.
+        String src = script.getAttribute("src");
+        assertTrue(
+                src.matches(
+                        java.util.regex.Pattern.quote(root) + "/static/[0-9a-f]+/plugin/build-sound/build-sound\\.js"),
+                src);
         assertEquals("alice", script.getAttribute("data-user-id"));
-        assertEquals(root + "/plugin/build-sound", script.getAttribute("data-resource-url"));
-        assertTrue(script.getAttribute("data-version").matches("[0-9a-f]{8}"));
-        // The version in the attribute is the one in the script URL, so every URL changes on an upgrade.
-        assertTrue(script.getAttribute("src").endsWith("?v=" + script.getAttribute("data-version")));
-    }
-
-    @Test
-    void pageNeverContainsTheRawPluginVersion() {
-        // A local snapshot version can contain the OS user name of whoever built the plugin.
-        String version = "1.0-SNAPSHOT (private-abc123-someuser)";
-        String code = BuildSoundDecorator.shortHash(version);
-        assertTrue(code.matches("[0-9a-f]{8}"));
-        assertFalse(code.contains("someuser"));
-        assertEquals(code, BuildSoundDecorator.shortHash(version)); // the same version always gives the same code
-        assertNotEquals(code, BuildSoundDecorator.shortHash("1.1")); // another version gives another code
-    }
-
-    @Test
-    void pageDoesNotContainTheRawPluginVersion(JenkinsRule j) throws Exception {
-        configure(j);
-        String html = client(j, "alice").goTo("").getWebResponse().getContentAsString();
-        PluginWrapper plugin = j.jenkins.getPluginManager().getPlugin("build-sound");
-        assertNotNull(plugin, "the plugin under test should be loaded");
-        String realVersion = plugin.getVersion();
-        assertFalse(html.contains("?v=" + realVersion), "the raw version is in the page");
+        assertEquals(
+                src.substring(0, src.length() - "/build-sound.js".length()), script.getAttribute("data-resource-url"));
+        assertFalse(script.hasAttribute("data-version"), "no version attribute any more");
     }
 
     @Test
@@ -164,12 +144,11 @@ class BuildSoundDecoratorTest {
         configure(j);
         JenkinsRule.WebClient wc = client(j, "alice");
         DomElement script = pluginScripts(wc.goTo("")).get(0);
-        String version = script.getAttribute("data-version");
         String resources = script.getAttribute("data-resource-url");
 
         assertEquals(200, status(j, wc, script.getAttribute("src")));
-        assertEquals(200, status(j, wc, resources + "/build-sound-worker.js?v=" + version));
-        assertEquals(200, status(j, wc, resources + "/sounds/success.wav?v=" + version));
-        assertEquals(200, status(j, wc, resources + "/sounds/problem.wav?v=" + version));
+        assertEquals(200, status(j, wc, resources + "/build-sound-worker.js"));
+        assertEquals(200, status(j, wc, resources + "/sounds/success.wav"));
+        assertEquals(200, status(j, wc, resources + "/sounds/problem.wav"));
     }
 }

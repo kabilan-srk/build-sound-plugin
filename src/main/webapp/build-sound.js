@@ -22,9 +22,10 @@
     if (!script) {
         return;
     }
-    var rootUrl = script.getAttribute("data-root-url") || "";
+    // Jenkins puts its root URL on <head> of every page. The resource URL changes on every Jenkins start, so
+    // files loaded through it are never stale in the browser cache.
+    var rootUrl = (document.head && document.head.dataset.rooturl) || "";
     var resourceUrl = script.getAttribute("data-resource-url") || "";
-    var version = script.getAttribute("data-version") || "";
     var userId = script.getAttribute("data-user-id") || "";
 
     // What we remember between polls.
@@ -291,7 +292,7 @@
         }
         sounds = {};
         ["success", "problem"].forEach(function (name) {
-            var audio = new Audio(resourceUrl + "/sounds/" + name + ".wav?v=" + encodeURIComponent(version));
+            var audio = new Audio(resourceUrl + "/sounds/" + name + ".wav");
             audio.preload = "auto";
             sounds[name] = audio;
         });
@@ -525,12 +526,14 @@
     // Two small buttons in Jenkins's own footer row, next to "REST API" and the version number. They are part
     // of the page (not floating over it), so they can never cover other content. Each is a real <button>, so
     // it works with Tab and Enter/Space. The controls are always shown, so the user can turn the features on.
+    var BOX_STYLE = "display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px;";
     var controlsBox = null;
     var soundButton = null;
     var notifyButton = null;
 
     // Puts the box in the footer row. Jenkins hides its footer in a narrow window, and some pages have none;
-    // then the box becomes a row of its own at the very end of the page.
+    // then the box is fixed to the bottom right corner. A fixed box takes no room in the page, so it can never
+    // make a scroll bar appear.
     function placeControls() {
         var links = document.querySelector("footer.page-footer .page-footer__links");
         var footerShown = links !== null && links.offsetParent !== null; // offsetParent is null when hidden
@@ -538,15 +541,15 @@
         if (controlsBox.parentNode !== parent) { // moving a button takes keyboard focus away, so only if needed
             parent.insertBefore(controlsBox, footerShown ? links.firstChild : null);
         }
-        controlsBox.style.padding = footerShown ? "0" : "8px 12px";
+        controlsBox.style.cssText = footerShown
+            ? BOX_STYLE
+            : BOX_STYLE + " position: fixed; right: 12px; bottom: 12px; z-index: 10;";
     }
 
+    // The look comes from Jenkins's own button classes: a blue filled button when on, the standard grey button
+    // (like "Add description") when off. The "tertiary" style has no fill, so it looked like plain text.
     function styleButton(button, on) {
-        button.style.cssText =
-            "font: inherit; font-size: 12px; line-height: 1.2; padding: 4px 10px; border-radius: 12px; " +
-            "cursor: pointer; opacity: 0.85; color: var(--text-color, #222); " +
-            "background: var(--background, #fff); " +
-            "border: 2px " + (on ? "solid #2e8b57" : "dashed #888") + "; font-weight: " + (on ? "600" : "400");
+        button.className = "jenkins-button " + (on ? "jenkins-button--primary" : "");
     }
 
     function refreshControls() {
@@ -609,7 +612,6 @@
 
     function buildControls() {
         var box = document.createElement("div");
-        box.style.cssText = "display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px;";
         controlsBox = box;
         soundButton = document.createElement("button");
         soundButton.type = "button";
@@ -646,7 +648,7 @@
         claimMs = CLAIM_MS;
         var thisWorker;
         try {
-            thisWorker = new Worker(resourceUrl + "/build-sound-worker.js?v=" + encodeURIComponent(version));
+            thisWorker = new Worker(resourceUrl + "/build-sound-worker.js");
         } catch (e) {
             startPageTimer("the Worker could not be created");
             return;
